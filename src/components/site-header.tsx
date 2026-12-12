@@ -27,8 +27,10 @@ import { logoutAction } from "@/app/actions";
 
 const links = [
   { href: "/#su-kien", label: "Sự kiện" },
+  { href: "/danh-muc", label: "Danh mục" },
   { href: "/lich", label: "Lịch" },
   { href: "/tin-tuc", label: "Tin tức" },
+  { href: "/gioi-thieu", label: "Giới thiệu" },
   { href: "/ho-tro", label: "Hỗ trợ" },
 ];
 

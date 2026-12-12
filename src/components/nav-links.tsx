@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 export function NavLinks({ links }: { links: { href: string; label: string }[] }) {
   const path = usePathname();
   return (
-    <nav className="hidden items-center gap-1 text-sm font-medium lg:flex">
+    <nav className="hidden items-center gap-1 text-sm font-medium xl:flex">
       {links.map((l) => {
         const active = !l.href.includes("#") && (path === l.href || path.startsWith(`${l.href}/`));
         return (

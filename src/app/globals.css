@@ -8,3 +8,7 @@ body {
   background: #f8fafc;
   color: #0f172a;
 }
+/* Đẩy footer xuống đáy khi trang ngắn */
+main:has(> footer) { display: flex; flex-direction: column; }
+main:has(> footer) > * { width: 100%; }
+main > footer { margin-top: auto; }

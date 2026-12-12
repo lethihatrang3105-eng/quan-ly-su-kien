@@ -31,7 +31,7 @@ export function Hero({
     <section className="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 text-white">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-2">
         <div>
-          <h1 className="text-4xl font-bold leading-tight lg:text-5xl">
+          <h1 className="text-4xl font-bold leading-tight lg:text-[2.6rem]">
             Tìm sự kiện, nhận vé, <br />
             check-in trong vài giây.
           </h1>
