@@ -1,3 +1,4 @@
+import { EventDetails } from "@/components/event-details";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventCard } from "@/components/event-card";
@@ -167,6 +168,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
           </aside>
         </div>
 
+        <EventDetails eventId={id} />
         <Reviews eventId={id} />
 
         {related.length > 0 && (

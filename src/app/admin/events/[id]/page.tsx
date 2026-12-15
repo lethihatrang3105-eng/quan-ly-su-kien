@@ -1,3 +1,4 @@
+import { DuplicateButton } from "@/components/duplicate-button";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -51,6 +52,7 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
         <div className="flex flex-wrap gap-2">
           <Link href={`${base}/checkin`} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white">Check-in</Link>
           <Link href={`${base}/edit`} className={btn}>Sửa</Link>
+                    <DuplicateButton eventId={id} />
           <Link href={`${base}/tickets`} className={btn}>Loại vé</Link>
           <Link href={`${base}/staff`} className={btn}>Nhân viên</Link>
           <a href={`${base}/export`} className={btn}>Xuất CSV</a>

@@ -27,10 +27,8 @@ import { logoutAction } from "@/app/actions";
 
 const links = [
   { href: "/#su-kien", label: "Sự kiện" },
-  { href: "/danh-muc", label: "Danh mục" },
   { href: "/lich", label: "Lịch" },
   { href: "/tin-tuc", label: "Tin tức" },
-  { href: "/gioi-thieu", label: "Giới thiệu" },
   { href: "/ho-tro", label: "Hỗ trợ" },
 ];
 
@@ -51,21 +49,36 @@ export async function SiteHeader() {
   const count = counts.tickets as number;
   const isStaff = (counts.staff as number) > 0;
 
-  // Chỉ ban tổ chức và admin mới thấy mục Quản lý
   const navLinks = manager ? [...links, { href: "/admin", label: "Quản lý" }] : links;
 
-  const menu = [
-    { href: "/my-tickets", label: "Vé của tôi", icon: Ticket, show: true },
-    { href: "/staff", label: "Check-in (nhân viên)", icon: ScanLine, show: isStaff },
-    { href: "/admin", label: "Quản lý sự kiện", icon: LayoutDashboard, show: manager },
-    { href: "/admin/overview", label: "Tổng quan hệ thống", icon: BarChart3, show: admin },
-    { href: "/admin/review", label: "Duyệt sự kiện", icon: ShieldCheck, show: admin },
-    { href: "/admin/requests", label: "Đơn làm ban tổ chức", icon: ClipboardList, show: admin },
-    { href: "/admin/users", label: "Quản lý người dùng", icon: Users, show: admin },
-    { href: "/admin/logs", label: "Nhật ký hoạt động", icon: Activity, show: admin },
-    { href: "/yeu-thich", label: "Sự kiện đã lưu", icon: Heart, show: true },
-    { href: "/account", label: "Tài khoản", icon: UserRound, show: true },
-  ];
+  const groups = [
+    {
+      title: "",
+      show: true,
+      items: [
+        { href: "/my-tickets", label: "Vé của tôi", icon: Ticket, show: true },
+        { href: "/yeu-thich", label: "Sự kiện đã lưu", icon: Heart, show: true },
+        { href: "/staff", label: "Check-in (nhân viên)", icon: ScanLine, show: isStaff },
+        { href: "/account", label: "Tài khoản", icon: UserRound, show: true },
+      ],
+    },
+    {
+      title: "Tổ chức",
+      show: manager,
+      items: [{ href: "/admin", label: "Quản lý sự kiện", icon: LayoutDashboard, show: true }],
+    },
+    {
+      title: "Quản trị",
+      show: admin,
+      items: [
+        { href: "/admin/overview", label: "Tổng quan hệ thống", icon: BarChart3, show: true },
+        { href: "/admin/review", label: "Duyệt sự kiện", icon: ShieldCheck, show: true },
+        { href: "/admin/requests", label: "Đơn làm ban tổ chức", icon: ClipboardList, show: true },
+        { href: "/admin/users", label: "Quản lý người dùng", icon: Users, show: true },
+        { href: "/admin/logs", label: "Nhật ký hoạt động", icon: Activity, show: true },
+      ],
+    },
+  ].filter((g) => g.show);
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
@@ -109,21 +122,30 @@ export async function SiteHeader() {
                   <Avatar name={user.name} src={user.avatar_url} />
                   <ChevronDown className="h-4 w-4 text-slate-400 group-open:rotate-180" />
                 </summary>
-                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                <div className="absolute right-0 mt-2 max-h-[80vh] w-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
                   <div className="border-b border-slate-100 px-3 py-2">
                     <p className="truncate font-semibold">{user.name}</p>
                     <p className="truncate text-xs text-slate-500">{user.email}</p>
                     <p className="mt-1 text-xs font-medium text-indigo-600">{roleLabel(user.role)}</p>
                   </div>
-                  <div className="py-2">
-                    {menu.filter((m) => m.show).map((m) => (
-                      <Link key={m.href} href={m.href} className={item}>
-                        <m.icon className="h-4 w-4 text-slate-400" />
-                        {m.label}
-                      </Link>
-                    ))}
-                  </div>
-                  <form action={logoutAction} className="border-t border-slate-100 pt-2">
+
+                  {groups.map((g, i) => (
+                    <div key={g.title || "me"} className={i > 0 ? "border-t border-slate-100 pt-1" : "py-1"}>
+                      {g.title && (
+                        <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                          {g.title}
+                        </p>
+                      )}
+                      {g.items.filter((m) => m.show).map((m) => (
+                        <Link key={m.href} href={m.href} className={item}>
+                          <m.icon className="h-4 w-4 text-slate-400" />
+                          {m.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ))}
+
+                  <form action={logoutAction} className="mt-1 border-t border-slate-100 pt-2">
                     <button className={`${item} w-full text-red-600`}>
                       <LogOut className="h-4 w-4" />
                       Đăng xuất

@@ -4,17 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUp, HelpCircle, Mail, MessageCircle, Phone, X } from "lucide-react";
-
-// Đổi thành thông tin liên hệ thật của bạn
-const PHONE = "0866643427";
-const EMAIL = "lethihatrang@gmail.com";
+import { CONTACT } from "@/lib/contact";
 
 const items = [
-  { href: `tel:${PHONE}`, label: "Gọi điện", detail: PHONE, icon: Phone, external: false },
-  { href: `https://zalo.me/${PHONE}`, label: "Nhắn Zalo", detail: "Phản hồi trong giờ hành chính", icon: MessageCircle, external: true },
-  { href: `mailto:${EMAIL}`, label: "Gửi email", detail: EMAIL, icon: Mail, external: false },
-  { href: "/ho-tro", label: "Câu hỏi thường gặp", detail: "Xem trang Hỗ trợ", icon: HelpCircle, external: false },
-];
+  { href: `tel:${CONTACT.phone.replace(/\s/g, "")}`, label: "Gọi điện", detail: CONTACT.phone, icon: Phone, external: false, show: true },
+  { href: `https://zalo.me/${CONTACT.phone.replace(/\s/g, "")}`, label: "Nhắn Zalo", detail: "Phản hồi trong giờ hành chính", icon: MessageCircle, external: true, show: CONTACT.zalo },
+  { href: `mailto:${CONTACT.email}`, label: "Gửi email", detail: CONTACT.email, icon: Mail, external: false, show: true },
+  { href: "/ho-tro", label: "Câu hỏi thường gặp", detail: "Xem trang Hỗ trợ", icon: HelpCircle, external: false, show: true },
+].filter((i) => i.show);
 
 export function ContactFab() {
   const path = usePathname();
@@ -28,7 +25,6 @@ export function ContactFab() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Đóng khi chuyển trang hoặc nhấn Esc
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -63,12 +59,7 @@ export function ContactFab() {
             return i.href.startsWith("/") ? (
               <Link key={i.label} href={i.href} className={cls}>{content}</Link>
             ) : (
-              <a
-                key={i.label}
-                href={i.href}
-                className={cls}
-                {...(i.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              >
+              <a key={i.label} href={i.href} className={cls} {...(i.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                 {content}
               </a>
             );

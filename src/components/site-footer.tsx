@@ -1,32 +1,33 @@
 import Link from "next/link";
 import { CalendarCheck, Clock, Mail, Phone } from "lucide-react";
+import { getCurrentUser } from "@/lib/auth";
+import { CONTACT } from "@/lib/contact";
 
-// Đổi thành thông tin liên hệ thật của bạn
-const PHONE = "0866643427";
-const EMAIL = "lethihatrang@gmail.com";
+type LinkItem = [string, string];
 
-const columns = [
-  {
-    title: "Khám phá",
-    links: [
-      ["/#su-kien", "Sự kiện sắp diễn ra"],
-      ["/lich", "Lịch sự kiện"],
-      ["/tin-tuc", "Tin tức"],
-      ["/#cach-hoat-dong", "Cách hoạt động"],
-    ],
-  },
-  {
-    title: "Hỗ trợ",
-    links: [
-      ["/ho-tro", "Câu hỏi thường gặp"],
-      ["/tin-tuc", "Thông báo mới"],
-      ["/register", "Tạo tài khoản"],
-      ["/to-chuc", "Dành cho đơn vị tổ chức"],
-    ],
-  },
-];
+export async function SiteFooter() {
+  const user = await getCurrentUser();
 
-export function SiteFooter() {
+  const support = [
+    ["/ho-tro", "Câu hỏi thường gặp"],
+    ["/tin-tuc", "Thông báo mới"],
+    !user && ["/register", "Tạo tài khoản"],
+    (!user || user.role === "attendee") && ["/to-chuc", "Dành cho đơn vị tổ chức"],
+  ].filter(Boolean) as LinkItem[];
+
+  const columns: { title: string; links: LinkItem[] }[] = [
+    {
+      title: "Khám phá",
+      links: [
+        ["/#su-kien", "Sự kiện sắp diễn ra"],
+        ["/lich", "Lịch sự kiện"],
+        ["/tin-tuc", "Tin tức"],
+        ["/#cach-hoat-dong", "Cách hoạt động"],
+      ],
+    },
+    { title: "Hỗ trợ", links: support },
+  ];
+
   return (
     <footer className="border-t border-slate-200 bg-white">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
@@ -61,20 +62,20 @@ export function SiteFooter() {
           <p className="mb-3 text-sm font-semibold text-slate-900">Liên hệ</p>
           <ul className="space-y-3 text-sm text-slate-500">
             <li>
-              <a href={`tel:${PHONE.replace(/\s/g, "")}`} className="flex items-center gap-2 hover:text-indigo-600">
+              <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} className="flex items-center gap-2 hover:text-indigo-600">
                 <Phone className="h-4 w-4 shrink-0 text-indigo-500" />
-                {PHONE}
+                {CONTACT.phone}
               </a>
             </li>
             <li>
-              <a href={`mailto:${EMAIL}`} className="flex items-center gap-2 break-all hover:text-indigo-600">
+              <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2 break-all hover:text-indigo-600">
                 <Mail className="h-4 w-4 shrink-0 text-indigo-500" />
-                {EMAIL}
+                {CONTACT.email}
               </a>
             </li>
             <li className="flex items-center gap-2">
               <Clock className="h-4 w-4 shrink-0 text-indigo-500" />
-              8:00 - 17:00, thứ 2 đến thứ 6
+              {CONTACT.hours}
             </li>
           </ul>
         </div>

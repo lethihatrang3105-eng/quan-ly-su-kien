@@ -2,13 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { QrCode, Search, Ticket } from "lucide-react";
 import type { EventRow } from "@/lib/db";
 import { DEFAULT_IMAGE, formatDate, formatPrice } from "@/lib/format";
+
+const intro = [
+  [Search, "Tìm sự kiện", "Lọc theo danh mục, thời gian, địa điểm."],
+  [Ticket, "Đăng ký một chạm", "Nhận vé điện tử ngay, lưu trong tài khoản."],
+  [QrCode, "Check-in bằng QR", "Đưa mã cho ban tổ chức quét tại cửa."],
+] as const;
 
 export function Hero({
   events,
   q,
-  canCreate = false,
 }: {
   events: EventRow[];
   q: string;
@@ -20,7 +26,6 @@ export function Hero({
   const [index, setIndex] = useState(0);
   const current = slides[index % Math.max(1, slides.length)];
 
-  // Tự chuyển ảnh sau 6 giây
   useEffect(() => {
     if (slides.length < 2) return;
     const timer = setTimeout(() => setIndex((i) => (i + 1) % slides.length), 6000);
@@ -31,7 +36,7 @@ export function Hero({
     <section className="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 text-white">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-2">
         <div>
-          <h1 className="text-4xl font-bold leading-tight lg:text-[2.6rem]">
+          <h1 className="text-4xl font-bold leading-tight lg:text-5xl">
             Tìm sự kiện, nhận vé, <br />
             check-in trong vài giây.
           </h1>
@@ -90,18 +95,19 @@ export function Hero({
             </div>
           </div>
         ) : (
-          <div className="rounded-3xl border border-dashed border-white/30 p-12 text-center">
-            <p className="text-lg font-semibold">Chưa có sự kiện sắp diễn ra</p>
-            <p className="mt-2 text-sm text-slate-300">
-              {canCreate ? "Hãy tạo sự kiện đầu tiên." : "Hãy quay lại sau hoặc xem tin tức mới nhất."}
-            </p>
-            <Link
-              href={canCreate ? "/admin/events/new" : "/tin-tuc"}
-              className="mt-4 inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-slate-900"
-            >
-              {canCreate ? "Tạo sự kiện" : "Xem tin tức"}
-            </Link>
-          </div>
+          <ul className="space-y-4">
+            {intro.map(([Icon, title, text]) => (
+              <li key={title} className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/5 p-5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-indigo-200">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block font-semibold">{title}</span>
+                  <span className="block text-sm text-slate-300">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </section>

@@ -1,3 +1,5 @@
+import { FormTools } from "@/components/form-tools";
+import { EventExtras } from "@/components/event-extras";
 import { getCurrentUser } from "@/lib/auth";
 import { CategorySelect } from "@/components/category-select";
 import { ImageUpload } from "@/components/image-upload";
@@ -58,6 +60,8 @@ export async function EventForm({ event, submitLabel }: Props) {
       </div>
 
       <TicketTypesInput initial={types} className={input} />
+      <EventExtras event={e} />
+            <FormTools isNew={!e} />
       <ImageUpload initial={e?.image_url ?? ""} />
       <Field label="Mô tả"><textarea name="description" rows={6} defaultValue={e?.description} className={input} /></Field>
       <button className="h-12 w-full rounded-lg bg-indigo-600 font-medium text-white hover:bg-indigo-700">{submitLabel}</button>

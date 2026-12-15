@@ -102,6 +102,13 @@ export async function saveEventAction(f: FormData) {
     await notifyWaitlist(id);
   }
 
+    const format = ["online", "hybrid"].includes(text("format")) ? text("format") : "offline";
+  await sql`UPDATE events SET format=${format}, agenda=${text("agenda")}, rules=${text("rules")},
+    refund_policy=${text("refund_policy")}, payment_guide=${text("payment_guide")} WHERE id=${id}`;
+  await sql`DELETE FROM event_links WHERE event_id = ${id}`;
+  if (/^https:\/\//i.test(text("online_url"))) {
+    await sql`INSERT INTO event_links (event_id, url) VALUES (${id}, ${text("online_url")})`;
+  }
   revalidatePath("/");
   revalidatePath(`/events/${id}`);
   revalidatePath("/admin/review");
