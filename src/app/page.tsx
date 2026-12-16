@@ -6,7 +6,6 @@ import { Hero } from "@/components/hero";
 import { HomeCalendar } from "@/components/home-calendar";
 import { HomeNews } from "@/components/home-news";
 import { HomeOrganizers } from "@/components/home-organizers";
-import { HomeStats } from "@/components/home-stats";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser } from "@/lib/auth";
@@ -67,7 +66,6 @@ export default async function Home({
       <SiteHeader />
 
       <Hero events={upcomingAll} q={q} canCreate={manager} />
-      <HomeStats />
 
       {/* ===== SỰ KIỆN ===== */}
       <section id="su-kien" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16">

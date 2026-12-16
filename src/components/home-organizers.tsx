@@ -26,7 +26,7 @@ export async function HomeOrganizers() {
             </span>
             <p className="mt-4 line-clamp-2 font-semibold text-slate-900">{o.name as string}</p>
             <p className="mt-1 text-sm text-slate-500">
-              {o.events as number} sự kiện, {(o.regs as number).toLocaleString("vi-VN")} lượt đăng ký
+                            {o.events as number} sự kiện
             </p>
           </div>
         ))}

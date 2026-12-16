@@ -81,9 +81,8 @@ export function EventCard({
 
           <div className="mt-auto pt-5">
             <div className="mb-1.5 flex items-center justify-between text-xs">
-              <span className="text-slate-500">
-                {event.registered}/{event.seats} đã đăng ký
-              </span>
+                            <span />
+              
               <span className={`font-medium ${status.cls}`}>{status.text}</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">

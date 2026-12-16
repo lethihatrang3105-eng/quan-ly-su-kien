@@ -144,7 +144,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 <p className="text-sm text-slate-500">{types.length > 1 ? "Giá vé từ" : "Giá vé"}</p>
                 <p className="text-3xl font-bold text-indigo-600">{formatPrice(event.price)}</p>
                 <p className="mt-1 text-sm text-slate-600">
-                  {event.registered}/{event.seats} đã đăng ký, còn {Math.max(0, left)} chỗ
+                                    Còn {Math.max(0, left)} chỗ
                 </p>
               </div>
               {existing.length > 0 || (!closed && visible) ? (
