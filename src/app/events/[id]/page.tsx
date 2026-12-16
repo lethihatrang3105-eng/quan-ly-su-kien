@@ -31,8 +31,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
 
   const [ticketRows, related, typeRows, favRows, waitRows] = await Promise.all([
     user
-      ? sql`SELECT code, is_guest FROM registrations WHERE event_id = ${id} AND user_id = ${user.id} ORDER BY id`
-      : Promise.resolve([]),
+      ? sql`SELECT code, is_guest, price, payment_status FROM registrations WHERE event_id = ${id} AND user_id = ${user.id} ORDER BY id`      : Promise.resolve([]),
     getRelatedEvents(event.category, id),
     sql`SELECT t.id, t.name, t.price,
       t.quantity - (SELECT COUNT(*)::int FROM registrations r WHERE r.ticket_type_id = t.id) AS remaining
@@ -44,8 +43,17 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
       : Promise.resolve([]),
   ]);
 
-  const existing = ticketRows.map((r) => ({ code: r.code as string, guest: r.is_guest as boolean }));
-  const types = typeRows as { id: number; name: string; price: number; remaining: number }[];
+  const existing = ticketRows.map((r) => ({
+    code: r.code as string,
+    guest: r.is_guest as boolean,
+    price: r.price as number,
+    paid: r.payment_status === "paid",
+  }));
+  const bank =
+    process.env.BANK_ID && process.env.BANK_ACCOUNT
+      ? { id: process.env.BANK_ID, account: process.env.BANK_ACCOUNT, name: process.env.BANK_ACCOUNT_NAME ?? "" }
+      : null;
+      const types = typeRows as { id: number; name: string; price: number; remaining: number }[];
   const sessionRows = await sql`
     SELECT s.id, s.start_time, s.end_time,
       CASE WHEN s.seats IS NULL THEN NULL
@@ -155,6 +163,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                   existing={existing}
                   types={types}
                   sessions={sessions}
+                  bank={bank}
                   seatsLeft={Math.max(0, left)}
                   waiting={waitRows.length > 0}
                   position={waitRows.length ? (waitRows[0].pos as number) : null}

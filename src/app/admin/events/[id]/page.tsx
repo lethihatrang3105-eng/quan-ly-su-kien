@@ -1,3 +1,4 @@
+import { FeaturedButton } from "@/components/featured-button";
 import { Suspense } from "react";
 import { SavedNotice } from "@/components/saved-notice";
 import { DuplicateButton } from "@/components/duplicate-button";
@@ -9,7 +10,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { getCurrentUser } from "@/lib/auth";
 import { getDailyRegistrations, getEvent, getRegistrations, sql } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { setEventStatusAction, toggleCheckInAction } from "@/app/actions";
+import { setEventStatusAction, toggleCheckInAction, togglePaymentAction} from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
   const [regs, daily, [money]] = await Promise.all([
     getRegistrations(id),
     getDailyRegistrations(id),
-    sql`SELECT COALESCE(SUM(price), 0)::int AS total FROM registrations WHERE event_id = ${id}`,
+    sql`SELECT COALESCE(SUM(price), 0)::int AS total FROM registrations WHERE event_id = ${id}, AND payment_status = 'paid'`,
   ]);
   const checked = regs.filter((r) => r.checked_in_at).length;
   const max = Math.max(1, ...daily.map((d) => d.n));
@@ -56,6 +57,7 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
           <Link href={`${base}/checkin`} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white">Check-in</Link>
           <Link href={`${base}/edit`} className={btn}>Sửa</Link>
                     <DuplicateButton eventId={id} />
+                    <FeaturedButton eventId={id} />
           <Link href={`${base}/tickets`} className={btn}>Loại vé</Link>
           <Link href={`${base}/staff`} className={btn}>Nhân viên</Link>
           <a href={`${base}/export`} className={btn}>Xuất CSV</a>
@@ -99,7 +101,7 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50">
-              <tr>{["Họ tên", "Email", "Loại vé", "Suất", "Mã vé", "Đăng ký lúc", "Check-in"].map((h) => <th key={h} className="p-3">{h}</th>)}</tr>
+              <tr>{["Họ tên", "Email", "Loại vé", "Suất", "Thanh toán", "Mã vé", "Đăng ký lúc", "Check-in"].map((h) => <th key={h} className="p-3">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y">
               {regs.map((r) => (
@@ -108,6 +110,19 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
                   <td className="p-3">{r.email}</td>
                   <td className="p-3">{r.ticket_name ?? "Vé chung"}</td>
                   <td className="whitespace-nowrap p-3">{r.session_start ? formatDate(r.session_start, true) : "Cả sự kiện"}</td>
+                                    <td className="p-3">
+                    {r.price === 0 ? (
+                      <span className="text-slate-500">Miễn phí</span>
+                    ) : (
+                      <form action={togglePaymentAction}>
+                        <input type="hidden" name="id" value={r.id} />
+                        <input type="hidden" name="event_id" value={id} />
+                        <button className={r.payment_status === "paid" ? "text-green-700" : "font-medium text-amber-700"}>
+                          {r.payment_status === "paid" ? "Đã thanh toán (hoàn tác)" : "Chờ thanh toán: xác nhận"}
+                        </button>
+                      </form>
+                    )}
+                  </td>
                   <td className="p-3 font-mono text-xs">{r.code}</td>
                   <td className="p-3">{formatDate(r.created_at, true)}</td>
                   <td className="p-3">

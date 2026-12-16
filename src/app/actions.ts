@@ -231,6 +231,8 @@ export async function checkInAction(eventId: number, rawCode: string) {
   }
 
   const code = rawCode.trim().toUpperCase();
+  const [unpaid] = await sql`SELECT 1 FROM registrations WHERE code = ${code} AND event_id = ${eventId} AND payment_status = 'unpaid'`;
+if (unpaid) return { status: "invalid" as const };
 
   const updated = await sql`
     UPDATE registrations SET checked_in_at = now()
@@ -339,9 +341,10 @@ export async function registerAction(
   const [, inserted] = await sql.transaction([
     sql`SELECT id FROM events WHERE id = ${eventId} FOR UPDATE`,
     sql`
-      INSERT INTO registrations (event_id, full_name, email, code, user_id, ticket_type_id, price, is_guest, session_id)
+      INSERT INTO registrations (event_id, full_name, email, code, user_id, ticket_type_id, price, is_guest, session_id, payment_status)
       SELECT e.id, x.name, ${user.email}::text, x.code, ${user.id}::int, t.id,
-             COALESCE(t.price, e.price), x.guest, ${sid}::int
+             COALESCE(t.price, e.price), x.guest, ${sid}::int,
+             CASE WHEN COALESCE(t.price, e.price) > 0 THEN 'unpaid' ELSE 'paid' END
       FROM events e
       CROSS JOIN unnest(${names}::text[], ${codes}::text[], ${flags}::boolean[]) AS x(name, code, guest)
       LEFT JOIN ticket_types t ON t.event_id = e.id AND t.id = ${typeId}::int
@@ -361,13 +364,17 @@ export async function registerAction(
     return { ok: false as const, error: "Không đủ chỗ hoặc vé cho số lượng bạn chọn." };
   }
 
+  const [sum] = await sql`
+    SELECT COALESCE(SUM(price), 0)::int AS total FROM registrations
+    WHERE code = ANY(${codes}::text[]) AND payment_status = 'unpaid'`;
+
   await sql`DELETE FROM waitlist WHERE event_id = ${eventId} AND user_id = ${user.id}`;
   await sendTicketsEmail(eventId, user.email, user.name, codes, sid);
-  
+
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/");
   revalidatePath("/my-tickets");
-  return { ok: true as const, codes };
+  return { ok: true as const, codes, amount: sum.total as number };
 }
 
 export async function cancelRegistrationAction(formData: FormData) {
@@ -432,4 +439,20 @@ export async function leaveWaitlistAction(eventId: number) {
   await sql`DELETE FROM waitlist WHERE event_id = ${eventId} AND user_id = ${user.id}`;
   revalidatePath(`/events/${eventId}`);
   return { ok: true as const };
+}
+// Ban tổ chức xác nhận đã nhận tiền (hoặc hoàn tác)
+export async function togglePaymentAction(formData: FormData) {
+  const id = Number(formData.get("id"));
+  const eventId = Number(formData.get("event_id"));
+  if (!id || !eventId) redirect("/admin");
+
+  const user = await requireEventAccess(eventId);
+  const rows = await sql`
+    UPDATE registrations
+    SET payment_status = CASE WHEN payment_status = 'paid' THEN 'unpaid' ELSE 'paid' END
+    WHERE id = ${id} AND event_id = ${eventId} AND price > 0
+    RETURNING code, payment_status`;
+  if (rows.length) await logActivity(user, `Thanh toán: ${rows[0].payment_status}`, rows[0].code as string);
+
+  revalidatePath(`/admin/events/${eventId}`);
 }

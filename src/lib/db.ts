@@ -93,11 +93,12 @@ export type MyTicket = {
   image_url: string | null;
   price: number;
   ticket_name: string | null;
+  payment_status: string;
 };
 
 export async function getUserTickets(userId: number): Promise<MyTicket[]> {
   const rows = await sql`
-    SELECT r.id, r.code, r.created_at, r.checked_in_at, r.price,
+    SELECT r.id, r.code, r.created_at, r.checked_in_at, r.price, r.payment_status,
            t.name AS ticket_name,
            e.id AS event_id, e.title, e.location, e.image_url,
            COALESCE(s.start_time, e.start_time) AS start_time
@@ -120,12 +121,13 @@ export type RegistrationRow = {
   ticket_name: string | null;
   price: number;
   session_start: Date | null;
+  payment_status: "paid" | "unpaid";
 };
 
 export async function getRegistrations(eventId: number): Promise<RegistrationRow[]> {
   const rows = await sql`
     SELECT r.id, r.full_name, r.email, r.code, r.created_at, r.checked_in_at, r.price,
-           t.name AS ticket_name, s.start_time AS session_start
+                      t.name AS ticket_name, s.start_time AS session_start, r.payment_status
     FROM registrations r
     LEFT JOIN ticket_types t ON t.id = r.ticket_type_id
     LEFT JOIN event_sessions s ON s.id = r.session_id

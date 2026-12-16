@@ -1,3 +1,4 @@
+import { FeaturedSlot } from "@/components/featured-slot";
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { ContactFab } from "@/components/contact-fab";
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body className={`${font.className} antialiased`}>
         {children}
         <ContactFab />
+        <FeaturedSlot />
       </body>
     </html>
   );

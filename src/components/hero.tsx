@@ -21,7 +21,7 @@ export function Hero({
   canCreate?: boolean;
 }) {
   const open = events.filter((e) => e.status === "published");
-  const slides = open.slice(0, 4);
+  const slides = [...open].sort((a, b) => Number((b as { featured?: boolean }).featured) - Number((a as { featured?: boolean }).featured)).slice(0, 6);
   const categories = Array.from(new Set(open.map((e) => e.category))).slice(0, 5);
   const [index, setIndex] = useState(0);
   const current = slides[index % Math.max(1, slides.length)];
@@ -70,7 +70,14 @@ export function Hero({
         </div>
 
         {current ? (
-          <div>
+          <div className="relative">
+            {slides.length > 1 && [-1, 1].map((d) => (
+  <button key={d} aria-label={d < 0 ? "Trước" : "Sau"}
+    onClick={() => setIndex((index + d + slides.length) % slides.length)}
+    className={`absolute top-48 z-10 h-10 w-10 -translate-y-1/2 rounded-full bg-white/90 text-2xl text-slate-900 ${d < 0 ? "left-3" : "right-3"}`}>
+    {d < 0 ? "‹" : "›"}
+  </button>
+))}
             <Link href={`/events/${current.id}`} className="relative block h-96 overflow-hidden rounded-3xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={current.image_url || DEFAULT_IMAGE} alt="" className="h-full w-full object-cover" />
