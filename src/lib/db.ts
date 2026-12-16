@@ -99,12 +99,14 @@ export async function getUserTickets(userId: number): Promise<MyTicket[]> {
   const rows = await sql`
     SELECT r.id, r.code, r.created_at, r.checked_in_at, r.price,
            t.name AS ticket_name,
-           e.id AS event_id, e.title, e.location, e.start_time, e.image_url
+           e.id AS event_id, e.title, e.location, e.image_url,
+           COALESCE(s.start_time, e.start_time) AS start_time
     FROM registrations r
     JOIN events e ON e.id = r.event_id
     LEFT JOIN ticket_types t ON t.id = r.ticket_type_id
+    LEFT JOIN event_sessions s ON s.id = r.session_id
     WHERE r.user_id = ${userId}
-    ORDER BY e.start_time ASC`;
+    ORDER BY COALESCE(s.start_time, e.start_time) ASC`;
   return rows as MyTicket[];
 }
 
@@ -117,16 +119,18 @@ export type RegistrationRow = {
   checked_in_at: Date | null;
   ticket_name: string | null;
   price: number;
+  session_start: Date | null;
 };
 
 export async function getRegistrations(eventId: number): Promise<RegistrationRow[]> {
   const rows = await sql`
     SELECT r.id, r.full_name, r.email, r.code, r.created_at, r.checked_in_at, r.price,
-           t.name AS ticket_name
+           t.name AS ticket_name, s.start_time AS session_start
     FROM registrations r
     LEFT JOIN ticket_types t ON t.id = r.ticket_type_id
+    LEFT JOIN event_sessions s ON s.id = r.session_id
     WHERE r.event_id = ${eventId}
-    ORDER BY r.created_at ASC`;
+    ORDER BY s.start_time NULLS LAST, r.created_at ASC`;
   return rows as RegistrationRow[];
 }
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { CheckCircle2, Clock, Loader2, LogIn, Plus, X } from "lucide-react";
 import { Qr } from "@/components/qr";
+import { SessionPicker, type SessionItem } from "@/components/session-picker";
 import { joinWaitlistAction, leaveWaitlistAction, registerAction } from "@/app/actions";
 
 type TypeRow = { id: number; name: string; price: number; remaining: number };
@@ -19,6 +20,7 @@ export function RegisterForm({
   loggedIn,
   existing,
   types = [],
+  sessions = [],
   seatsLeft,
   waiting,
   position,
@@ -28,12 +30,14 @@ export function RegisterForm({
   loggedIn: boolean;
   existing: Ticket[];
   types?: TypeRow[];
+  sessions?: SessionItem[];
   seatsLeft: number;
   waiting: boolean;
   position: number | null;
 }) {
   const [tickets, setTickets] = useState<Ticket[]>(existing);
   const [typeId, setTypeId] = useState<number | null>(types.find((t) => t.remaining > 0)?.id ?? null);
+  const [sessionId, setSessionId] = useState<number | null>(null);
   const [guests, setGuests] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
   const [wait, setWait] = useState({ waiting, position });
@@ -43,9 +47,13 @@ export function RegisterForm({
 
   const hasSelf = tickets.some((t) => !t.guest);
   const selected = types.find((t) => t.id === typeId);
+  const currentSession = sessions.find((s) => s.id === sessionId);
+  const needSession = sessions.length > 0 && !currentSession;
   const typeLeft = types.length ? Math.max(0, selected?.remaining ?? 0) : Infinity;
+  const sessionLeft = currentSession ? (currentSession.remaining ?? Infinity) : Infinity;
   const canBuy = Math.max(0, Math.min(MAX_TICKETS - tickets.length, seatsLeft, typeLeft));
-  const guestLimit = canBuy - (hasSelf ? 0 : 1);
+  const buyable = Math.max(0, Math.min(canBuy, sessionLeft));
+  const guestLimit = buyable - (hasSelf ? 0 : 1);
   const count = (hasSelf ? 0 : 1) + guests.length;
   const unit = selected?.price ?? 0;
 
@@ -147,6 +155,8 @@ export function RegisterForm({
 
   return (
     <div className="space-y-3">
+      {sessions.length > 0 && <SessionPicker sessions={sessions} value={sessionId} onChange={setSessionId} />}
+
       {types.map((t) => (
         <label
           key={t.id}
@@ -206,14 +216,16 @@ export function RegisterForm({
           Tạm tính: {(unit * count).toLocaleString("vi-VN")}đ (thanh toán trực tiếp với ban tổ chức)
         </p>
       )}
+      {needSession && <p className="text-sm text-amber-700">Hãy chọn ngày và giờ tham dự.</p>}
+      {currentSession && buyable < 1 && <p className="text-sm text-red-600">Suất này đã hết chỗ, hãy chọn suất khác.</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <button
-        disabled={pending || count < 1}
+        disabled={pending || count < 1 || needSession || count > buyable}
         onClick={() =>
           start(async () => {
             setError(null);
-            const res = await registerAction(eventId, typeId, guests, !hasSelf);
+            const res = await registerAction(eventId, typeId, guests, !hasSelf, sessionId);
             if (res.ok) {
               const selfFirst = !hasSelf;
               setTickets([

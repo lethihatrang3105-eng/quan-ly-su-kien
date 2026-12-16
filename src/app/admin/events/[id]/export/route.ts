@@ -22,13 +22,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   };
 
   const lines = [
-    ["STT", "Họ tên", "Email", "Loại vé", "Giá", "Mã vé", "Đăng ký lúc", "Check-in"].map(esc).join(","),
+    ["STT", "Họ tên", "Email", "Loại vé", "Suất", "Giá", "Mã vé", "Đăng ký lúc", "Check-in"].map(esc).join(","),
     ...regs.map((r, i) =>
       [
         String(i + 1),
         r.full_name,
         r.email,
         r.ticket_name ?? "Vé chung",
+        r.session_start ? formatDate(r.session_start, true) : "Cả sự kiện",
         String(r.price),
         r.code,
         formatDate(r.created_at, true),

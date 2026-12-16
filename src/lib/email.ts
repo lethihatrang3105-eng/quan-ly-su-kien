@@ -25,8 +25,18 @@ export async function sendEmail(to: string, subject: string, html: string) {
   }
 }
 
-export async function sendTicketsEmail(eventId: number, to: string, name: string, codes: string[]) {
-  const rows = await sql`SELECT title, location, start_time FROM events WHERE id = ${eventId}`;
+export async function sendTicketsEmail(
+  eventId: number,
+  to: string,
+  name: string,
+  codes: string[],
+  sessionId: number | null = null,
+) {
+  const rows = await sql`
+    SELECT e.title, e.location, COALESCE(s.start_time, e.start_time) AS start_time
+    FROM events e
+    LEFT JOIN event_sessions s ON s.id = ${sessionId}::int AND s.event_id = e.id
+    WHERE e.id = ${eventId}`;
   if (!rows.length) return;
   const e = rows[0];
 

@@ -128,6 +128,7 @@ export function CheckinClient({ eventId }: { eventId: number }) {
           <div>
             <p className="font-semibold">Check-in thành công</p>
            <p>{result.name}{result.ticket ? ` (${result.ticket})` : ""}</p>
+                       {result.session && <p className="text-sm">Suất: {result.session}</p>}
           </div>
         </div>
       )}
@@ -139,6 +140,7 @@ export function CheckinClient({ eventId }: { eventId: number }) {
             <p>
               {result.name} · lúc {result.at}
             </p>
+                        {result.session && <p className="text-sm">Suất: {result.session}</p>}
           </div>
         </div>
       )}

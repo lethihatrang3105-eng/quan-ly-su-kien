@@ -236,19 +236,22 @@ export async function checkInAction(eventId: number, rawCode: string) {
     UPDATE registrations SET checked_in_at = now()
     WHERE code = ${code} AND event_id = ${eventId} AND checked_in_at IS NULL
     RETURNING full_name,
-      (SELECT name FROM ticket_types WHERE id = ticket_type_id) AS ticket`;
+      (SELECT name FROM ticket_types WHERE id = ticket_type_id) AS ticket,
+      (SELECT start_time FROM event_sessions WHERE id = session_id) AS session_start`;
   if (updated.length > 0) {
     revalidatePath(`/admin/events/${eventId}`);
     return {
       status: "ok" as const,
       name: updated[0].full_name as string,
       ticket: (updated[0].ticket as string | null) ?? null,
+      session: updated[0].session_start ? formatDate(updated[0].session_start as Date, true) : null,
     };
   }
 
   const existing = await sql`
     SELECT full_name, checked_in_at,
-      (SELECT name FROM ticket_types WHERE id = ticket_type_id) AS ticket
+      (SELECT name FROM ticket_types WHERE id = ticket_type_id) AS ticket,
+      (SELECT start_time FROM event_sessions WHERE id = session_id) AS session_start
     FROM registrations
     WHERE code = ${code} AND event_id = ${eventId}`;
   if (existing.length > 0) {
@@ -256,6 +259,7 @@ export async function checkInAction(eventId: number, rawCode: string) {
       status: "already" as const,
       name: existing[0].full_name as string,
       ticket: (existing[0].ticket as string | null) ?? null,
+      session: existing[0].session_start ? formatDate(existing[0].session_start as Date, true) : null,
       at: formatDate(existing[0].checked_in_at, true),
     };
   }
@@ -285,6 +289,7 @@ export async function registerAction(
   typeId: number | null = null,
   guests: string[] = [],
   includeSelf = true,
+  sessionId: number | null = null,
 ) {
   const user = await getCurrentUser();
   if (!user) return { ok: false as const, error: "Vui lòng đăng nhập để đăng ký." };
@@ -299,11 +304,22 @@ export async function registerAction(
   if (found[0].status !== "published") {
     return { ok: false as const, error: "Sự kiện hiện không nhận đăng ký." };
   }
-  if (new Date(found[0].start_time as Date).getTime() < Date.now()) {
-    return { ok: false as const, error: "Sự kiện đã diễn ra." };
-  }
   if (found[0].register_deadline && new Date(found[0].register_deadline as Date).getTime() < Date.now()) {
     return { ok: false as const, error: "Đã hết hạn đăng ký." };
+  }
+
+  // Sự kiện có suất thì bắt buộc chọn một suất còn hiệu lực
+  const sess = await sql`SELECT id, start_time FROM event_sessions WHERE event_id = ${eventId}`;
+  let sid: number | null = null;
+  if (sess.length > 0) {
+    const s = sess.find((x) => x.id === sessionId);
+    if (!s) return { ok: false as const, error: "Vui lòng chọn ngày và giờ tham dự." };
+    if (new Date(s.start_time as Date).getTime() < Date.now()) {
+      return { ok: false as const, error: "Suất này đã bắt đầu, hãy chọn suất khác." };
+    }
+    sid = s.id as number;
+  } else if (new Date(found[0].start_time as Date).getTime() < Date.now()) {
+    return { ok: false as const, error: "Sự kiện đã diễn ra." };
   }
 
   const [mine] = await sql`
@@ -319,18 +335,21 @@ export async function registerAction(
   const codes = names.map(() => `EVT${eventId}-${randomBytes(6).toString("hex").toUpperCase()}`);
   const n = names.length;
 
-  // Khóa dòng sự kiện để không bán vượt số chỗ; cả lô vé cùng được nhận hoặc cùng bị từ chối
+  // Khóa dòng sự kiện để không bán vượt chỗ; cả lô vé cùng được nhận hoặc cùng bị từ chối
   const [, inserted] = await sql.transaction([
     sql`SELECT id FROM events WHERE id = ${eventId} FOR UPDATE`,
     sql`
-      INSERT INTO registrations (event_id, full_name, email, code, user_id, ticket_type_id, price, is_guest)
+      INSERT INTO registrations (event_id, full_name, email, code, user_id, ticket_type_id, price, is_guest, session_id)
       SELECT e.id, x.name, ${user.email}::text, x.code, ${user.id}::int, t.id,
-             COALESCE(t.price, e.price), x.guest
+             COALESCE(t.price, e.price), x.guest, ${sid}::int
       FROM events e
       CROSS JOIN unnest(${names}::text[], ${codes}::text[], ${flags}::boolean[]) AS x(name, code, guest)
       LEFT JOIN ticket_types t ON t.event_id = e.id AND t.id = ${typeId}::int
       WHERE e.id = ${eventId}
         AND (SELECT COUNT(*) FROM registrations WHERE event_id = e.id) + ${n}::int <= e.seats
+        AND (${sid}::int IS NULL OR
+             (SELECT COUNT(*) FROM registrations WHERE session_id = ${sid}::int) + ${n}::int
+               <= COALESCE((SELECT seats FROM event_sessions WHERE id = ${sid}::int), 2147483647))
         AND CASE WHEN EXISTS (SELECT 1 FROM ticket_types WHERE event_id = e.id)
           THEN t.id IS NOT NULL
             AND (SELECT COUNT(*) FROM registrations WHERE ticket_type_id = t.id) + ${n}::int <= t.quantity
@@ -343,8 +362,8 @@ export async function registerAction(
   }
 
   await sql`DELETE FROM waitlist WHERE event_id = ${eventId} AND user_id = ${user.id}`;
-  await sendTicketsEmail(eventId, user.email, user.name, codes);
-
+  await sendTicketsEmail(eventId, user.email, user.name, codes, sid);
+  
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/");
   revalidatePath("/my-tickets");

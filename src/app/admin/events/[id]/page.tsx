@@ -96,7 +96,7 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50">
-              <tr>{["Họ tên", "Email", "Loại vé", "Mã vé", "Đăng ký lúc", "Check-in"].map((h) => <th key={h} className="p-3">{h}</th>)}</tr>
+              <tr>{["Họ tên", "Email", "Loại vé", "Suất", "Mã vé", "Đăng ký lúc", "Check-in"].map((h) => <th key={h} className="p-3">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y">
               {regs.map((r) => (
@@ -104,6 +104,7 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
                   <td className="p-3 font-medium">{r.full_name}</td>
                   <td className="p-3">{r.email}</td>
                   <td className="p-3">{r.ticket_name ?? "Vé chung"}</td>
+                  <td className="whitespace-nowrap p-3">{r.session_start ? formatDate(r.session_start, true) : "Cả sự kiện"}</td>
                   <td className="p-3 font-mono text-xs">{r.code}</td>
                   <td className="p-3">{formatDate(r.created_at, true)}</td>
                   <td className="p-3">

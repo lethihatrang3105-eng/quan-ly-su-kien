@@ -109,6 +109,33 @@ export async function saveEventAction(f: FormData) {
   if (/^https:\/\//i.test(text("online_url"))) {
     await sql`INSERT INTO event_links (event_id, url) VALUES (${id}, ${text("online_url")})`;
   }
+    // Đồng bộ các suất: xóa suất đã bỏ (chưa có vé), sửa suất cũ, thêm suất mới
+  const sIds = f.getAll("s_id").map((v) => int(v));
+  const sStart = f.getAll("s_start").map((v) => String(v).trim());
+  const sEnd = f.getAll("s_end").map((v) => String(v).trim());
+  const sSeats = f.getAll("s_seats").map((v) => int(v));
+
+  await sql`DELETE FROM event_sessions s WHERE s.event_id = ${id}
+    AND NOT (s.id = ANY(${sIds}::int[]))
+    AND NOT EXISTS (SELECT 1 FROM registrations r WHERE r.session_id = s.id)`;
+
+  for (let i = 0; i < sStart.length; i++) {
+    if (!sStart[i] || !sEnd[i] || sEnd[i] <= sStart[i]) continue;
+    const seatVal = sSeats[i] > 0 ? sSeats[i] : null;
+    if (sIds[i]) {
+      await sql`UPDATE event_sessions SET start_time=${time(sStart[i])}, end_time=${time(sEnd[i])}, seats=${seatVal}::int
+        WHERE id=${sIds[i]} AND event_id=${id}`;
+    } else {
+      await sql`INSERT INTO event_sessions (event_id, start_time, end_time, seats)
+        VALUES (${id}, ${time(sStart[i])}, ${time(sEnd[i])}, ${seatVal}::int)`;
+    }
+  }
+
+  // Có suất thì giờ bắt đầu và kết thúc của sự kiện lấy theo các suất
+  await sql`UPDATE events SET
+      start_time = (SELECT MIN(start_time) FROM event_sessions WHERE event_id = ${id}),
+      end_time = (SELECT MAX(end_time) FROM event_sessions WHERE event_id = ${id})
+    WHERE id = ${id} AND EXISTS (SELECT 1 FROM event_sessions WHERE event_id = ${id})`;
   revalidatePath("/");
   revalidatePath(`/events/${id}`);
   revalidatePath("/admin/review");

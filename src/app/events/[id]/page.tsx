@@ -44,6 +44,19 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
 
   const existing = ticketRows.map((r) => ({ code: r.code as string, guest: r.is_guest as boolean }));
   const types = typeRows as { id: number; name: string; price: number; remaining: number }[];
+  const sessionRows = await sql`
+    SELECT s.id, s.start_time, s.end_time,
+      CASE WHEN s.seats IS NULL THEN NULL
+        ELSE s.seats - (SELECT COUNT(*)::int FROM registrations r WHERE r.session_id = s.id) END AS remaining
+    FROM event_sessions s
+    WHERE s.event_id = ${id} AND s.start_time >= now()
+    ORDER BY s.start_time`;
+  const sessions = sessionRows.map((s) => ({
+    id: s.id as number,
+    start: new Date(s.start_time as Date).toISOString(),
+    end: new Date(s.end_time as Date).toISOString(),
+    remaining: s.remaining as number | null,
+  }));
 
   const now = Date.now();
   const passed = (d: Date | null) => !!d && new Date(d).getTime() < now;
@@ -155,6 +168,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                   loggedIn={!!user}
                   existing={closed ? existing : existing}
                   types={types}
+                  sessions={sessions}
                   seatsLeft={Math.max(0, left)}
                   waiting={waitRows.length > 0}
                   position={waitRows.length ? (waitRows[0].pos as number) : null}
