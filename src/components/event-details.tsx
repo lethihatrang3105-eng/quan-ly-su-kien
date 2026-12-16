@@ -1,3 +1,4 @@
+import { RichText } from "@/components/rich-text";
 import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 
@@ -46,7 +47,7 @@ export async function EventDetails({ eventId }: { eventId: number }) {
       {blocks.map(([title, text]) => (
         <div key={title as string} className={box}>
           <h2 className="mb-2 font-semibold">{title as string}</h2>
-          <p className="whitespace-pre-line text-slate-600">{text as string}</p>
+                    <RichText text={text as string} />
         </div>
       ))}
     </div>

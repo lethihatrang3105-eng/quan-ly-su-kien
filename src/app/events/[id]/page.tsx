@@ -1,16 +1,18 @@
-import { EventDetails } from "@/components/event-details";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventCard } from "@/components/event-card";
+import { EventDetails } from "@/components/event-details";
 import { FavoriteButton } from "@/components/favorite-button";
+import { QuickFacts } from "@/components/quick-facts";
 import { RegisterForm } from "@/components/register-form";
 import { Reviews } from "@/components/reviews";
+import { RichText } from "@/components/rich-text";
 import { ShareButton } from "@/components/share-button";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser } from "@/lib/auth";
 import { getEvent, getRelatedEvents, sql, type EventRow } from "@/lib/db";
-import { DEFAULT_IMAGE, formatDate, formatPrice, googleCalendarUrl, mapsUrl } from "@/lib/format";
+import { DEFAULT_IMAGE, formatPrice, googleCalendarUrl } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -69,13 +71,6 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
   const left = event.seats - event.registered;
   const soldOut = types.length > 0 && types.every((t) => t.remaining <= 0);
 
-  const info = [
-    ["Bắt đầu", formatDate(event.start_time, true)],
-    ["Kết thúc", event.end_time ? formatDate(event.end_time, true) : "Đang cập nhật"],
-    ["Hạn đăng ký", event.register_deadline ? formatDate(event.register_deadline, true) : "Đến khi bắt đầu"],
-    ["Ban tổ chức", event.organizer || "Đang cập nhật"],
-    ["Liên hệ", event.contact || "Đang cập nhật"],
-  ];
   const btn = "rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-slate-50";
   const box = "rounded-2xl border border-slate-200 bg-white p-6";
 
@@ -108,22 +103,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
               <h1 className="mt-1 text-3xl font-bold">{event.title}</h1>
             </div>
 
-            <dl className={`${box} grid gap-4 sm:grid-cols-2`}>
-              <div className="sm:col-span-2">
-                <dt className="text-xs text-slate-500">Địa điểm</dt>
-                <dd>
-                  <a href={mapsUrl(event.location)} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-600 hover:underline">
-                    {event.location}
-                  </a>
-                </dd>
-              </div>
-              {info.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-xs text-slate-500">{label}</dt>
-                  <dd className="break-words font-medium">{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <QuickFacts event={event} fromPrice={types.length > 1} />
 
             <div className="flex flex-wrap gap-3">
               <a
@@ -144,12 +124,18 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
               <ShareButton title={event.title} />
             </div>
 
-            <div className={box}>
-              <h2 className="mb-3 text-lg font-semibold">Giới thiệu sự kiện</h2>
-              <p className="whitespace-pre-line leading-relaxed text-slate-600">
-                {event.description || "Chưa có mô tả."}
-              </p>
-            </div>
+            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="bg-gradient-to-r from-slate-900 to-indigo-900 px-6 py-4">
+                <h2 className="text-lg font-bold text-white">Về sự kiện</h2>
+              </div>
+              <div className="p-6 sm:p-8">
+                {event.description ? (
+                  <RichText text={event.description} />
+                ) : (
+                  <p className="text-slate-500">Chưa có mô tả.</p>
+                )}
+              </div>
+            </section>
           </div>
 
           <aside>
@@ -166,7 +152,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                   eventId={id}
                   full={left <= 0 || soldOut}
                   loggedIn={!!user}
-                  existing={closed ? existing : existing}
+                  existing={existing}
                   types={types}
                   sessions={sessions}
                   seatsLeft={Math.max(0, left)}

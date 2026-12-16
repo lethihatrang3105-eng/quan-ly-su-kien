@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { SavedNotice } from "@/components/saved-notice";
 import { DuplicateButton } from "@/components/duplicate-button";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -43,6 +45,7 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
   return (
     <main className="min-h-screen">
       <SiteHeader />
+            <Suspense><SavedNotice /></Suspense>
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
         <Link href="/admin" className="text-sm text-indigo-600">Về trang quản lý</Link>
         <div className="flex flex-wrap items-center gap-3">

@@ -47,6 +47,13 @@ export async function saveEventAction(f: FormData) {
   const organizer = text("organizer") || user.name;
   const price = int(f.get("price"));
   const seats = Math.max(1, int(f.get("seats")));
+    // Chống tạo trùng khi bấm nhiều lần: cùng người, cùng tên trong 2 phút
+  if (!id) {
+    const [dup] = await sql`SELECT id FROM events
+      WHERE organizer_id = ${user.id} AND title = ${title} AND created_at > now() - interval '2 minutes'
+      ORDER BY id DESC LIMIT 1`;
+    if (dup) redirect(`/admin/events/${dup.id}?saved=dup`);
+  }
 
   if (id) {
     await sql`UPDATE events SET title=${title}, category=${category}, organizer=${organizer}, location=${location},
@@ -139,5 +146,4 @@ export async function saveEventAction(f: FormData) {
   revalidatePath("/");
   revalidatePath(`/events/${id}`);
   revalidatePath("/admin/review");
-  redirect(`/admin/events/${id}`);
-}
+  redirect(`/admin/events/${id}?saved=${before ? "edit" : "new"}`);}
