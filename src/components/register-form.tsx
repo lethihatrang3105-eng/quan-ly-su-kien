@@ -95,6 +95,7 @@ export function RegisterForm({
   waiting,
   position,
   bank = null,
+  price = 0,
 }: {
   eventId: number;
   full: boolean;
@@ -106,6 +107,7 @@ export function RegisterForm({
   waiting: boolean;
   position: number | null;
   bank?: Bank;
+  price?: number;
 }) {
   const [tickets, setTickets] = useState<Ticket[]>(existing);
   const [typeId, setTypeId] = useState<number | null>(types.find((t) => t.remaining > 0)?.id ?? null);
@@ -127,7 +129,7 @@ export function RegisterForm({
   const buyable = Math.max(0, Math.min(canBuy, sessionLeft));
   const guestLimit = buyable - (hasSelf ? 0 : 1);
   const count = (hasSelf ? 0 : 1) + guests.length;
-  const unit = selected?.price ?? 0;
+  const unit = selected?.price ?? price;
 
   if (!loggedIn) {
     return (

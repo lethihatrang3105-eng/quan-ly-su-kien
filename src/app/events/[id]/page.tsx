@@ -164,6 +164,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                   types={types}
                   sessions={sessions}
                   bank={bank}
+                  price={event.price}
                   seatsLeft={Math.max(0, left)}
                   waiting={waitRows.length > 0}
                   position={waitRows.length ? (waitRows[0].pos as number) : null}
