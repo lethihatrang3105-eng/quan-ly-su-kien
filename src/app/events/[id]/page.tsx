@@ -1,3 +1,4 @@
+import { FeaturedButton } from "@/components/featured-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventCard } from "@/components/event-card";
@@ -191,6 +192,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
         )}
       </div>
       <SiteFooter />
+                <FeaturedButton eventId={id} />
     </main>
   );
 }
